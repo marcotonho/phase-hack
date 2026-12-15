@@ -1,7 +1,7 @@
 {
-  "versao": "1.0.0",
+  "versao": "1.1.0",
   "url": "https://github.com/marcotonho/phase-hack/releases/latest/download/Phase.Hack.exe",
   "url_mac": "https://marcotonho.github.io/phase-hack/#download",
   "obrigatoria": false,
-  "notas": "Primeira versão."
+  "notas": "Novo: formatos prontos (9:16, 1:1, 4:5, 16:9), visual corrigido e melhorias."
 }
