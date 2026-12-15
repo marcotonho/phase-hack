@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase Hack — Painel de Licenças</title>
+<style>
+  :root{--bg:#1e1e1e;--card:#252525;--red:#c62828;--green:#2e7d32;--txt:#eee;--muted:#999;--line:#333}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif}
+  header{background:var(--red);padding:14px 20px;display:flex;align-items:center;gap:10px}
+  header b{font-size:18px}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:15px}
+  input,button,select{font:inherit}
+  input,select{background:#2a2a2a;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px}
+  button{border:0;border-radius:6px;padding:8px 14px;cursor:pointer;color:#fff;font-weight:600}
+  .b-red{background:var(--red)} .b-green{background:var(--green)} .b-gray{background:#444}
+  .b-blue{background:#1565c0}
+  button:hover{filter:brightness(1.1)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600}
+  .chave{font-family:Consolas,monospace;color:#f2c200}
+  .tag{padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .t-ativa{background:#14361a;color:#5cc46a} .t-vencida{background:#3a2a14;color:#e0a44a}
+  .t-revogada{background:#3a1414;color:#e57373}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .acts button{padding:5px 9px;font-size:12px;margin-right:4px}
+  #login{max-width:460px;margin:60px auto}
+  a{color:#64b5f6}
+</style>
+</head>
+<body>
+<header><span>💀</span><b>Phase Hack — Painel de Licenças</b></header>
+
+<div id="login" class="card" style="display:none">
+  <h2>Entrar no painel</h2>
+  <p class="muted">Cole a URL das funções do Supabase e o segredo de admin. Fica salvo só neste navegador.</p>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <input id="in-base" value="https://ucjdgriyjxzkdovuudek.supabase.co/functions/v1" placeholder="https://ucjdgriyjxzkdovuudek.supabase.co/functions/v1">
+    <input id="in-secret" type="password" placeholder="Segredo de admin (ADMIN_SECRET)">
+    <button class="b-green" onclick="salvarLogin()">Entrar</button>
+  </div>
+</div>
+
+<div id="app" class="wrap" style="display:none">
+  <div class="card">
+    <h2>Gerar chave manual</h2>
+    <div class="row">
+      <input id="g-email" placeholder="E-mail do cliente (opcional)">
+      <select id="g-pcs" title="plano"><option value="1">1 PC (R$197)</option><option value="3">Empresa: 3 PCs (R$497)</option></select>
+      <input id="g-dias" type="number" value="30" style="width:90px" title="dias de validade">
+      <span class="muted">dias</span>
+      <input id="g-obs" placeholder="Nome · telefone do cliente (opcional)" style="flex:1;min-width:160px">
+      <button class="b-blue" onclick="gerar()">Gerar chave</button>
+    </div>
+    <p id="g-result" class="muted"></p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Licenças</h2>
+      <div class="row">
+        <input id="filtro" placeholder="buscar por nome, telefone, e-mail ou chave" oninput="render()">
+        <button class="b-gray" onclick="carregar()">Atualizar</button>
+        <button class="b-gray" onclick="sair()">Sair</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;margin-top:12px">
+      <table id="tbl">
+        <thead><tr>
+          <th>Chave</th><th>Status</th><th>Cliente</th><th>Pago em</th><th>PCs</th>
+          <th>Válida até</th><th>Dias</th><th>Ações</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="vazio" class="muted" style="display:none">Nenhuma licença ainda.</p>
+  </div>
+</div>
+
+<script>
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let BASE = LS.get("phase_base") || "https://ucjdgriyjxzkdovuudek.supabase.co/functions/v1";
+let SECRET = LS.get("phase_secret") || "";
+let LICENCAS = [];
+
+function show(){
+  document.getElementById("login").style.display = (BASE&&SECRET)?"none":"block";
+  document.getElementById("app").style.display   = (BASE&&SECRET)?"block":"none";
+}
+function salvarLogin(){
+  BASE = document.getElementById("in-base").value.trim().replace(/\/$/,"");
+  SECRET = document.getElementById("in-secret").value.trim();
+  if(!BASE||!SECRET){ alert("Preencha os dois campos."); return; }
+  LS.set("phase_base",BASE); LS.set("phase_secret",SECRET);
+  show(); carregar();
+}
+function sair(){ LS.del("phase_secret"); SECRET=""; show(); }
+
+async function call(acao, extra={}){
+  const r = await fetch(BASE+"/admin",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-admin-secret":SECRET},
+    body:JSON.stringify({acao,...extra})
+  });
+  const j = await r.json();
+  if(!r.ok){ throw new Error(j.error||("erro "+r.status)); }
+  return j;
+}
+
+async function carregar(){
+  try{ const j=await call("listar"); LICENCAS=j.licencas||[]; render(); }
+  catch(e){ alert("Erro ao carregar: "+e.message+"\nConfira a URL e o segredo."); if(String(e.message).includes("autoriz")) sair(); }
+}
+
+function diasRestantes(iso){
+  if(!iso) return null;
+  return Math.ceil((new Date(iso)-new Date())/86400000);
+}
+function esc(t){ return t==null?"":String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+function fmt(iso){ return iso? new Date(iso).toLocaleDateString("pt-BR"):"—"; }
+
+function render(){
+  const f=(document.getElementById("filtro").value||"").toLowerCase();
+  const tb=document.querySelector("#tbl tbody"); tb.innerHTML="";
+  const lista=LICENCAS.filter(l=>!f||[l.chave,l.email,l.obs,(l.obs||"").replace(/\D/g,"")].join(" ").toLowerCase().includes(f.replace(/^\+?55\s?/,"")));
+  document.getElementById("vazio").style.display=lista.length?"none":"block";
+  for(const l of lista){
+    const d=diasRestantes(l.expira_em);
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td class="chave">${l.chave}</td>
+      <td><span class="tag t-${l.status}">${l.status}</span></td>
+      <td>${esc(l.obs)||"<span class='muted'>—</span>"}${l.email?"<br><small class='muted'>"+esc(l.email)+"</small>":""}</td>
+      <td>${l.criada_em?new Date(l.criada_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—"}</td>
+      <td>${(l.dispositivos||[]).length}/${l.max_dispositivos||1}</td>
+      <td>${fmt(l.expira_em)}</td>
+      <td>${d==null?"—":d}</td>
+      <td class="acts"></td>`;
+    const acts=tr.querySelector(".acts");
+    acts.appendChild(btn("Copiar","b-gray",()=>{navigator.clipboard.writeText(l.chave);}));
+    acts.appendChild(btn("Resetar PC","b-blue",()=>act("resetar_pc",l,"Liberar esta chave para ativar em outro PC?")));
+    acts.appendChild(btn("+30 dias","b-green",()=>act("estender",l,null,{dias:30})));
+    if(l.status==="revogada")
+      acts.appendChild(btn("Reativar","b-green",()=>act("reativar",l,"Reativar esta licença?")));
+    else
+      acts.appendChild(btn("Cancelar","b-red",()=>act("cancelar",l,"Cancelar esta licença? O programa do cliente vai travar.")));
+    tb.appendChild(tr);
+  }
+}
+function btn(txt,cls,fn){ const b=document.createElement("button"); b.textContent=txt; b.className=cls; b.onclick=fn; return b; }
+
+async function act(acao,l,confirmMsg,extra={}){
+  if(confirmMsg && !confirm(confirmMsg)) return;
+  try{ await call(acao,{chave:l.chave,...extra}); await carregar(); }
+  catch(e){ alert("Erro: "+e.message); }
+}
+
+async function gerar(){
+  try{
+    const j=await call("gerar",{
+      email:document.getElementById("g-email").value.trim()||null,
+      dias:Number(document.getElementById("g-dias").value||30),
+      max_dispositivos:Number(document.getElementById("g-pcs").value||1),
+      obs:document.getElementById("g-obs").value.trim()||null
+    });
+    document.getElementById("g-result").innerHTML="Chave criada: <span class='chave'>"+j.licenca.chave+"</span>";
+    await carregar();
+  }catch(e){ alert("Erro ao gerar: "+e.message); }
+}
+
+show(); if(BASE&&SECRET) carregar();
+</script>
+</body>
+</html>
